@@ -1,0 +1,17 @@
+{
+  "name": "medicaid-monitor",
+  "version": "1.0.0",
+  "description": "NY Medicaid policy monitor with daily email digest",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.7",
+    "@anthropic-ai/sdk": "^0.20.0",
+    "dotenv": "^16.3.1"
+  }
+}

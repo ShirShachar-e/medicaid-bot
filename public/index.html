@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NY Medicaid Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f2ed;
+      --surface: #ffffff;
+      --border: #e2dfd8;
+      --text: #1a1a18;
+      --muted: #7a7870;
+      --hint: #b0ada6;
+      --teal: #1D9E75;
+      --teal-light: #E1F5EE;
+      --teal-dark: #085041;
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --amber: #854F0B;
+      --amber-light: #FAEEDA;
+      --red: #A32D2D;
+      --red-light: #FCEBEB;
+      --purple: #534AB7;
+      --purple-light: #EEEDFE;
+      --coral: #993C1D;
+      --coral-light: #FAECE7;
+      --pink: #993556;
+      --pink-light: #FBEAF0;
+      --green: #3B6D11;
+      --green-light: #EAF3DE;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .last-scan-txt {
+      font-size: 12px;
+      color: var(--hint);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .btn-scan {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 18px;
+      background: var(--text);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: opacity 0.15s;
+    }
+
+    .btn-scan:hover { opacity: 0.85; }
+    .btn-scan:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-scan svg { width: 14px; height: 14px; }
+
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .progress-bar {
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      display: none;
+    }
+
+    .progress-bar.active { display: block; }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--teal);
+      animation: progress 2s ease-in-out infinite;
+    }
+
+    @keyframes progress {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 60%; margin-left: 20%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .metric-value.green { color: var(--teal); }
+    .metric-value.red { color: var(--red); }
+
+    .sources-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .source-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    .source-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .email-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .email-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .email-row input:focus { border-color: var(--teal); }
+
+    .btn-save {
+      padding: 9px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      color: var(--text);
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-save:hover { background: var(--bg); }
+
+    .email-status {
+      font-size: 12px;
+      color: var(--teal);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .filter {
+      padding: 5px 13px;
+      font-size: 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.1s;
+    }
+
+    .filter:hover { border-color: var(--text); color: var(--text); }
+    .filter.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+
+    .card:hover { border-color: #c5c2bb; }
+    .card.urgent { border-left: 3px solid var(--red); }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-new { background: var(--teal-light); color: var(--teal-dark); }
+    .badge-updated { background: var(--amber-light); color: var(--amber); }
+    .badge-policy { background: var(--purple-light); color: var(--purple); }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--hint);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .urg-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .card-summary {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .tag-work { background: var(--green-light); color: var(--green); }
+    .tag-elig { background: var(--amber-light); color: var(--amber); }
+    .tag-msp { background: var(--blue-light); color: var(--blue); }
+    .tag-mltc { background: var(--coral-light); color: var(--coral); }
+    .tag-nonmagi { background: var(--pink-light); color: var(--pink); }
+    .tag-mecm { background: var(--purple-light); color: var(--purple); }
+    .tag-federal { background: var(--blue-light); color: var(--blue); }
+    .tag-default { background: #f0ede8; color: var(--muted); }
+
+    .card-link {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--blue);
+      margin-top: 8px;
+      text-decoration: none;
+    }
+
+    .card-link:hover { text-decoration: underline; }
+
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--hint);
+      font-size: 14px;
+    }
+
+    .empty-icon {
+      font-size: 36px;
+      margin-bottom: 10px;
+      opacity: 0.3;
+    }
+
+    @media (max-width: 600px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      header { padding: 0 1rem; }
+      main { padding: 1.25rem 1rem; }
+      .last-scan-txt { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    NY Medicaid Monitor
+  </div>
+  <div class="header-right">
+    <span class="last-scan-txt" id="lastScanTxt">Not yet scanned</span>
+    <button class="btn-scan" id="scanBtn" onclick="triggerScan()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </svg>
+      Scan now
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill"></div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">New items</div>
+      <div class="metric-value green" id="mNew">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Policy directives</div>
+      <div class="metric-value" id="mPolicy">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Work req. updates</div>
+      <div class="metric-value" id="mWork">—</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Urgent flags</div>
+      <div class="metric-value red" id="mUrgent">—</div>
+    </div>
+  </div>
+
+  <div class="sources-row">
+    <div class="source-chip"><span class="source-dot" style="background:#1D9E75"></span>NY Health Access</div>
+    <div class="source-chip"><span class="source-dot" style="background:#185FA5"></span>DOH ADMs / GIS</div>
+    <div class="source-chip"><span class="source-dot" style="background:#854F0B"></span>OTDA work requirements</div>
+    <div class="source-chip"><span class="source-dot" style="background:#993556"></span>NYS eligibility rules</div>
+    <div class="source-chip"><span class="source-dot" style="background:#534AB7"></span>CMS / Federal</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Daily email digest</div>
+    <div class="email-row">
+      <input type="email" id="emailInput" placeholder="your@email.com" />
+      <button class="btn-save" onclick="saveEmail()">Save email</button>
+    </div>
+    <div class="email-status" id="emailStatus">✓ Saved — digest will arrive daily at 8 AM ET</div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter active" onclick="setFilter('all',this)">All</button>
+    <button class="filter" onclick="setFilter('Work requirements',this)">Work requirements</button>
+    <button class="filter" onclick="setFilter('Eligibility',this)">Eligibility rules</button>
+    <button class="filter" onclick="setFilter('MSP',this)">MSP</button>
+    <button class="filter" onclick="setFilter('MLTC',this)">MLTC</button>
+    <button class="filter" onclick="setFilter('MECM',this)">MECM</button>
+    <button class="filter" onclick="setFilter('Non-MAGI',this)">Non-MAGI</button>
+    <button class="filter" onclick="setFilter('Federal',this)">Federal</button>
+    <button class="filter" onclick="setFilter('Immigration',this)">Immigration</button>
+  </div>
+
+  <div id="results">
+    <div class="empty">
+      <div class="empty-icon">◎</div>
+      Press "Scan now" to check for the latest NY Medicaid updates
+    </div>
+  </div>
+</main>
+
+<script>
+  let allItems = [];
+  let activeFilter = 'all';
+
+  const tagClass = t => {
+    if (t === 'Work requirements' || t === 'SNAP') return 'tag-work';
+    if (t === 'Eligibility' || t === 'Income rules' || t === 'Asset rules') return 'tag-elig';
+    if (t === 'MSP') return 'tag-msp';
+    if (t === 'MLTC' || t === 'Long-term care' || t === 'Nursing home') return 'tag-mltc';
+    if (t === 'Non-MAGI' || t === 'Spend-down' || t === 'MBI-WPD') return 'tag-nonmagi';
+    if (t === 'MECM' || t === 'Renewals') return 'tag-mecm';
+    if (t === 'Federal' || t === 'CMS' || t === 'Immigration') return 'tag-federal';
+    return 'tag-default';
+  };
+
+  const typeBadge = t => {
+    if (t === 'new') return '<span class="badge badge-new">New</span>';
+    if (t === 'updated') return '<span class="badge badge-updated">Updated</span>';
+    return '<span class="badge badge-policy">Policy directive</span>';
+  };
+
+  const urgColor = u => ({ high: '#E24B4A', medium: '#BA7517', low: '#1D9E75' })[u] || '#aaa';
+
+  function renderItems(items) {
+    const el = document.getElementById('results');
+    const filtered = activeFilter === 'all' ? items : items.filter(i => (i.topics || []).includes(activeFilter));
+
+    if (!filtered.length) {
+      el.innerHTML = `<div class="empty"><div class="empty-icon">◎</div>No items match this filter</div>`;
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => `
+      <div class="card${item.urgency === 'high' ? ' urgent' : ''}">
+        <div class="card-top">
+          <div class="card-title">${item.title}</div>
+          ${typeBadge(item.type)}
+        </div>
+        <div class="card-meta">
+          <span class="urg-dot" style="background:${urgColor(item.urgency)}"></span>
+          <span>${item.source}</span>
+          <span style="opacity:0.4">·</span>
+          <span>${item.date}</span>
+        </div>
+        <div class="card-summary">${item.summary}</div>
+        <div class="card-tags">
+          ${(item.topics || []).map(t => `<span class="tag ${tagClass(t)}">${t}</span>`).join('')}
+        </div>
+        ${item.url ? `<a class="card-link" href="${item.url}" target="_blank" rel="noopener">Read more →</a>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function setFilter(f, el) {
+    document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    activeFilter = f;
+    renderItems(allItems);
+  }
+
+  function updateMetrics(summary) {
+    document.getElementById('mNew').textContent = summary.newItems;
+    document.getElementById('mPolicy').textContent = summary.policyDirectives;
+    document.getElementById('mWork').textContent = summary.workRequirements;
+    document.getElementById('mUrgent').textContent = summary.urgent;
+  }
+
+  async function triggerScan() {
+    const btn = document.getElementById('scanBtn');
+    const bar = document.getElementById('progressBar');
+    btn.disabled = true;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Scanning…`;
+    bar.classList.add('active');
+
+    try {
+      const res = await fetch('/api/scan', { method: 'POST' });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      allItems = data.items;
+      renderItems(allItems);
+      updateMetrics(data.summary);
+      document.getElementById('lastScanTxt').textContent =
+        'Last scan: ' + new Date(data.scannedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      document.getElementById('results').innerHTML =
+        `<div class="empty"><div class="empty-icon">⚠</div>Scan failed: ${e.message}</div>`;
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Scan now`;
+    bar.classList.remove('active');
+  }
+
+  async function saveEmail() {
+    const email = document.getElementById('emailInput').value.trim();
+    if (!email || !email.includes('@')) return;
+    try {
+      await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const s = document.getElementById('emailStatus');
+      s.style.display = 'block';
+      setTimeout(() => s.style.display = 'none', 5000);
+    } catch (e) { console.error(e); }
+  }
+
+  // Load last scan on page load
+  fetch('/api/last').then(r => r.ok ? r.json() : null).then(data => {
+    if (!data) return;
+    allItems = data.items;
+    renderItems(allItems);
+    updateMetrics(data.summary);
+    document.getElementById('lastScanTxt').textContent =
+      'Last scan: ' + new Date(data.scannedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }).catch(() => {});
+</script>
+
+<style>
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+</body>
+</html>
